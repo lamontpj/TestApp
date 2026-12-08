@@ -1,0 +1,32 @@
+# Voor Coolify met build pack "Docker Compose".
+# SERVICE_FQDN_* / SERVICE_USER_* / SERVICE_PASSWORD_* zijn "magic" variabelen:
+# Coolify genereert er automatisch een domein, gebruiker en wachtwoord voor.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_FQDN_APP_3000
+      - PORT=3000
+      - DATABASE_URL=postgres://${SERVICE_USER_POSTGRES:-app}:${SERVICE_PASSWORD_POSTGRES:-app}@db:5432/${POSTGRES_DB:-coolify_test}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${SERVICE_USER_POSTGRES:-app}
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES:-app}
+      - POSTGRES_DB=${POSTGRES_DB:-coolify_test}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
